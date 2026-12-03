@@ -58,6 +58,6 @@ func New(cfg *config.Config, st *store.Store, tg *telegram.Client, providers []c
 		tg: tg, store: st, users: users, settings: settings, events: events,
 		groupID: cfg.Bot.AdminGroupID,
 	}
-	verify := &VerifyService{tg: tg, users: users, settings: settings, relay: relay}
+	verify := &VerifyService{tg: tg, users: users, settings: settings}
 	return &Services{Events: events, Settings: settings, Users: users, Relay: relay, Verify: verify}
 }

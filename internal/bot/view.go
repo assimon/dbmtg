@@ -102,12 +102,16 @@ func settingsView(s *service.SettingService) Reply {
 	if n := s.MaxUnreplied(); n > 0 {
 		unreplied = fmt.Sprintf("%d 条", n)
 	}
+	welcomeWait := "无需等待"
+	if n := s.WelcomeWaitSeconds(); n > 0 {
+		welcomeWait = fmt.Sprintf("需阅读 %d 秒", n)
+	}
 	t := fmt.Sprintf(`⚙️ <b>当前设置</b>
 
 🛡 验证方式：<b>%s</b>（可选：%s）
 ⏱ 验证有效期：%s
 ❌ 失败拉黑次数：%d
-📜 须知确认：%s
+📜 须知确认：%s（%s）
 📮 未回复上限：%s
 👌 送达回执：%s
 ✍️ 回复署名：%s
@@ -115,7 +119,7 @@ func settingsView(s *service.SettingService) Reply {
 
 /welcome 预览须知 · /help 查看全部命令`,
 		s.CaptchaMode(), strings.Join(s.CaptchaModes(), " / "), ttl, s.MaxVerifyFail(),
-		onOff(s.WelcomeConfirm()), unreplied, onOff(s.DeliveryReceipt()), onOff(s.ReplySignature()),
+		onOff(s.WelcomeConfirm()), welcomeWait, unreplied, onOff(s.DeliveryReceipt()), onOff(s.ReplySignature()),
 		onOff(s.AwayEnabled()), s.AwayHours())
 
 	toggle := func(label string, on bool, action string) models.InlineKeyboardButton {

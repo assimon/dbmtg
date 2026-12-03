@@ -18,10 +18,7 @@ import (
 	"github.com/assimon/dbmtg/internal/telegram"
 )
 
-const (
-	maxPendingPerUser = 20
-	receiptEmoji      = "👌"
-)
+const receiptEmoji = "👌"
 
 // Outcome 用户消息的处理结果
 type Outcome int
@@ -29,8 +26,8 @@ type Outcome int
 const (
 	Delivered  Outcome = iota // 已转发到话题
 	Banned                    // 已拉黑，静默丢弃
-	NeedAck                   // 需先确认须知，消息已暂存
-	NeedVerify                // 需先人机验证，消息已暂存
+	NeedAck                   // 需先确认须知，消息未送达也不计数
+	NeedVerify                // 需先人机验证，消息未送达也不计数
 	Dropped                   // 超出未回复上限，已丢弃
 )
 
@@ -45,9 +42,8 @@ type RelayService struct {
 	events   *Events
 	groupID  int64
 
-	// ponytail: 全局锁防止并发重复建话题 / 重复投递暂存消息，用户量大时可换成按用户加锁
+	// ponytail: 全局锁防止并发重复建话题，用户量大时可换成按用户加锁
 	topicMu sync.Mutex
-	flushMu sync.Mutex
 }
 
 // FromUser 处理用户发来的消息（单条或整个相册），依次检查：拉黑 → 须知确认 → 人机验证 → 未回复上限
@@ -56,44 +52,15 @@ func (s *RelayService) FromUser(ctx context.Context, u *model.User, msgs []*mode
 	case u.Banned:
 		return Banned, nil
 	case !s.users.Acked(u):
-		return NeedAck, s.hold(u, msgs)
+		return NeedAck, nil
 	case !s.users.Verified(u):
-		return NeedVerify, s.hold(u, msgs)
+		return NeedVerify, nil
 	}
-	s.FlushPending(ctx, u) // 刚通过验证/确认，或验证被关闭时，先补发暂存消息
 	replyTo := 0
 	if r := msgs[0].ReplyToMessage; r != nil {
 		replyTo = r.ID
 	}
 	return s.deliver(ctx, u, msgIDs(msgs), replyTo)
-}
-
-// hold 暂存验证前的消息
-func (s *RelayService) hold(u *model.User, msgs []*models.Message) error {
-	for _, m := range msgs {
-		if err := s.store.AddPending(u.ID, m.ID, maxPendingPerUser); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// FlushPending 投递用户验证前暂存的消息（同样受未回复上限约束）
-// ponytail: 逐条投递，暂存的相册会拆散，需要时在 Pending 里记相册 ID 再分组
-func (s *RelayService) FlushPending(ctx context.Context, u *model.User) {
-	s.flushMu.Lock()
-	defer s.flushMu.Unlock()
-	ps, err := s.store.ListPending(u.ID)
-	if err != nil {
-		slog.Error("list pending", "user", u.ID, "err", err)
-		return
-	}
-	for _, p := range ps {
-		if _, err := s.deliver(ctx, u, []int{p.MsgID}, 0); err != nil {
-			slog.Warn("flush pending", "user", u.ID, "err", err)
-		}
-		s.store.DeletePending(p.ID)
-	}
 }
 
 // overLimit 用户是否已达未回复上限；管理员回复过或手动解除限制的用户豁免

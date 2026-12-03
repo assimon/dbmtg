@@ -87,7 +87,6 @@ func TestFromUserGates(t *testing.T) {
 	svc := newTestServices(t)
 	u, _ := svc.Users.Upsert(ctx, &models.User{ID: 1, FirstName: "A"})
 	msg := &models.Message{ID: 100}
-	pending := func() int { ps, _ := svc.Relay.store.ListPending(1); return len(ps) }
 
 	check := func(want Outcome) {
 		t.Helper()
@@ -96,16 +95,14 @@ func TestFromUserGates(t *testing.T) {
 		}
 	}
 
-	// 须知确认优先于验证，消息暂存
+	// 须知确认优先于验证；完成前消息不送达也不计数
 	svc.Settings.SetWelcomeConfirm(true)
 	check(NeedAck)
 	svc.Users.MarkAcked(u)
 	check(NeedVerify)
-	if pending() != 2 {
-		t.Fatalf("pending = %d, want 2", pending())
+	if u.Unreplied != 0 || svc.Users.MessageCount(u.ID) != 0 {
+		t.Fatalf("pre-verify message should not deliver or count: unreplied=%d count=%d", u.Unreplied, svc.Users.MessageCount(u.ID))
 	}
-	svc.Relay.store.DeletePending(1)
-	svc.Relay.store.DeletePending(2)
 
 	// 拉黑静默丢弃
 	svc.Users.SetBanned(ctx, u, true)
@@ -195,5 +192,29 @@ func TestUpsertProfileOnly(t *testing.T) {
 	}
 	if !renamed || u.FirstName != "B" {
 		t.Fatal("rename event not fired")
+	}
+}
+
+func TestWelcomeWaitAndVerifyNeedAck(t *testing.T) {
+	ctx := context.Background()
+	svc := newTestServices(t)
+
+	if got := svc.Settings.WelcomeWaitSeconds(); got != 0 {
+		t.Fatalf("default WelcomeWaitSeconds = %d, want 0", got)
+	}
+	if err := svc.Settings.SetWelcomeWaitSeconds(10); err != nil {
+		t.Fatalf("SetWelcomeWaitSeconds(10) error = %v", err)
+	}
+	if got := svc.Settings.WelcomeWaitSeconds(); got != 10 {
+		t.Fatalf("WelcomeWaitSeconds = %d, want 10", got)
+	}
+	if err := svc.Settings.SetWelcomeWaitSeconds(-1); err == nil {
+		t.Fatal("negative WelcomeWaitSeconds accepted")
+	}
+
+	svc.Settings.SetWelcomeConfirm(true)
+	u, _ := svc.Users.Upsert(ctx, &models.User{ID: 2, FirstName: "B"})
+	if err := svc.Verify.Verify(ctx, u.ID, "tok", ""); !errors.Is(err, ErrNeedAck) {
+		t.Fatalf("Verify before ack: err=%v, want ErrNeedAck", err)
 	}
 }

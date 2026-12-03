@@ -19,6 +19,7 @@ const (
 	KeyMaxVerifyFail   = "max_verify_fail"
 	KeyWelcome         = "welcome"
 	KeyWelcomeConfirm  = "welcome_confirm"
+	KeyWelcomeWaitSeconds = "welcome_wait_seconds"
 	KeyMaxUnreplied    = "max_unreplied"
 	KeyReplySignature  = "reply_signature"
 	KeyDeliveryReceipt = "delivery_receipt"
@@ -156,6 +157,13 @@ func (s *SettingService) SetWelcome(m model.StoredMessage) error { return s.setM
 func (s *SettingService) WelcomeConfirm() bool { return s.getBool(KeyWelcomeConfirm, false) }
 
 func (s *SettingService) SetWelcomeConfirm(on bool) error { return s.setBool(KeyWelcomeConfirm, on) }
+
+// WelcomeWaitSeconds 须知发送后需等待多少秒才允许点击同意，0 为不等待
+func (s *SettingService) WelcomeWaitSeconds() int { return s.getInt(KeyWelcomeWaitSeconds, 0) }
+
+func (s *SettingService) SetWelcomeWaitSeconds(sec int) error {
+	return s.setInt(KeyWelcomeWaitSeconds, sec, 0)
+}
 
 // MaxUnreplied 管理员回复前用户最多可发送的消息数，0 表示不限制
 func (s *SettingService) MaxUnreplied() int { return s.getInt(KeyMaxUnreplied, 0) }

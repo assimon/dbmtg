@@ -2,7 +2,9 @@ package bot
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/go-telegram/bot/models"
 
@@ -43,7 +45,8 @@ func (b *Bot) onPrivateMessage(ctx context.Context, msgs []*models.Message) {
 	}
 	switch outcome {
 	case service.NeedAck:
-		b.sendWelcome(ctx, u) // 须知本身带「我已阅读」按钮；老用户可能从没收到过须知
+		b.tg.Notify(ctx, u.ID, 0, "⚠️ 请先阅读下方须知并点击同意。\n\n完成同意和验证前发送的消息不会送达，也不会计入条数。", nil)
+		b.sendWelcome(ctx, u) // 须知本身带「我已阅读并同意」按钮
 	case service.NeedVerify:
 		b.sendVerifyPrompt(ctx, u.ID)
 	}
@@ -59,11 +62,11 @@ func (b *Bot) onPrivateEdit(ctx context.Context, msg *models.Message) {
 	}
 }
 
-// sendWelcome 发送须知；开启须知确认且用户未确认时附带「我已阅读」按钮
+// sendWelcome 发送须知；开启须知确认且用户未确认时附带「我已阅读并同意」按钮
 func (b *Bot) sendWelcome(ctx context.Context, u *model.User) {
 	var markup models.ReplyMarkup
 	if !b.svc.Users.Acked(u) {
-		markup = ackMarkup()
+		markup = b.ackMarkup(time.Now())
 	}
 	if err := b.tg.SendStored(ctx, u.ID, b.svc.Settings.Welcome(), markup); err != nil {
 		// 须知原消息被删且没有文字时会失败；必须兜底，否则开启须知确认的用户永远拿不到确认按钮
@@ -73,15 +76,19 @@ func (b *Bot) sendWelcome(ctx context.Context, u *model.User) {
 }
 
 func (b *Bot) sendVerifyPrompt(ctx context.Context, userID int64) {
-	b.tg.Notify(ctx, userID, 0, "🛡 请先完成人机验证，验证通过后你的消息会自动送达。", &models.InlineKeyboardMarkup{
+	b.tg.Notify(ctx, userID, 0, "🛡 请先完成人机验证。\n\n⚠️ 验证通过前发送的消息不会送达，只有验证通过后发送的消息才会送达并开始计数。", &models.InlineKeyboardMarkup{
 		InlineKeyboard: [][]models.InlineKeyboardButton{{
 			{Text: "开始验证", WebApp: &models.WebAppInfo{URL: b.cfg.Web.PublicURL + VerifyPath}},
 		}},
 	})
 }
 
-func ackMarkup() *models.InlineKeyboardMarkup {
+func (b *Bot) ackMarkup(now time.Time) *models.InlineKeyboardMarkup {
+	label := "✅ 我已阅读并同意"
+	if wait := b.svc.Settings.WelcomeWaitSeconds(); wait > 0 {
+		label = fmt.Sprintf("✅ 我已阅读并同意（需阅读 %d 秒）", wait)
+	}
 	return &models.InlineKeyboardMarkup{InlineKeyboard: [][]models.InlineKeyboardButton{{
-		{Text: "✅ 我已阅读", CallbackData: cbAck},
+		{Text: label, CallbackData: fmt.Sprintf("%s:%d", cbAck, now.Unix())},
 	}}}
 }

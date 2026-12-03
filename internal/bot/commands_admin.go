@@ -58,6 +58,8 @@ func adminCommands(b *Bot) []Command {
 			}},
 		{Name: "setwelcome", Usage: "<内容> 或回复一条消息", Description: "设置须知", Scope: ScopeAdmin,
 			Handler: storedArg("用法：回复一条消息发送 /setwelcome（保留格式、图片），或 /setwelcome 文字内容", s.SetWelcome)},
+		{Name: "setwelcomewait", Usage: "<秒数>", Description: "须知确认前需阅读的秒数，0 为不等待", Scope: ScopeAdmin,
+			Handler: intArg(s.SetWelcomeWaitSeconds)},
 		{Name: "setmaxunreplied", Usage: "<条数>", Description: "管理员回复前用户最多可发几条，0 为不限", Scope: ScopeAdmin,
 			Handler: intArg(s.SetMaxUnreplied)},
 		{Name: "setaway", Usage: "<内容> 或回复一条消息", Description: "设置离开模式自动回复", Scope: ScopeAdmin,

@@ -58,7 +58,7 @@ func (s *Server) verifyAPI(c *gin.Context) {
 	case errors.Is(err, service.ErrCaptchaService):
 		slog.Error("captcha", "err", err)
 		c.JSON(http.StatusBadGateway, gin.H{"error": service.ErrCaptchaService.Error()})
-	case errors.Is(err, service.ErrVerifyFailed), errors.Is(err, service.ErrUserNotFound), errors.Is(err, service.ErrCaptchaDisabled):
+	case errors.Is(err, service.ErrVerifyFailed), errors.Is(err, service.ErrUserNotFound), errors.Is(err, service.ErrCaptchaDisabled), errors.Is(err, service.ErrNeedAck):
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	default:
 		slog.Error("verify", "user", u.ID, "err", err)

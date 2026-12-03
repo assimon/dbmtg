@@ -49,14 +49,6 @@ type MsgMap struct {
 	CreatedAt  time.Time
 }
 
-// Pending 验证通过前暂存的用户消息
-type Pending struct {
-	ID        uint  `gorm:"primaryKey"`
-	UserID    int64 `gorm:"index"`
-	MsgID     int
-	CreatedAt time.Time
-}
-
 // Setting 运行时可修改的键值设置
 type Setting struct {
 	Key   string `gorm:"primaryKey"`
@@ -74,4 +66,4 @@ type StoredMessage struct {
 }
 
 // All 返回需要自动迁移的全部模型
-func All() []any { return []any{&User{}, &MsgMap{}, &Pending{}, &Setting{}} }
+func All() []any { return []any{&User{}, &MsgMap{}, &Setting{}} }
