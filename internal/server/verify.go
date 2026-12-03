@@ -26,6 +26,7 @@ func (s *Server) verifyPage(c *gin.Context) {
 		data.Widget = p.Widget()
 	}
 	c.Header("Content-Type", "text/html; charset=utf-8")
+	c.Header("Cache-Control", "no-store")
 	if err := web.Templates.ExecuteTemplate(c.Writer, "verify.html", data); err != nil {
 		slog.Error("render verify page", "err", err)
 	}

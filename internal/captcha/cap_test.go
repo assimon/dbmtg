@@ -20,6 +20,12 @@ func TestCapWidgetDefault(t *testing.T) {
 	if !strings.Contains(got, `data-cap-api-endpoint="https://cap.example.com/key123/"`) {
 		t.Fatalf("missing api endpoint, got:\n%s", got)
 	}
+	if !strings.Contains(got, `addEventListener("solve"`) || !strings.Contains(got, "onCaptchaToken") {
+		t.Fatalf("missing solve event listener, got:\n%s", got)
+	}
+	if !strings.Contains(got, `addEventListener("error"`) || !strings.Contains(got, "onCaptchaError") {
+		t.Fatalf("missing error event listener, got:\n%s", got)
+	}
 }
 
 func TestCapWidgetSelfAssets(t *testing.T) {

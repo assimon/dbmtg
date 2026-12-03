@@ -39,6 +39,9 @@
       setMsg("网络错误，请重试");
     }
   }
+  function onCaptchaError(msg) {
+    setMsg(msg ? "验证失败：" + msg : "验证失败，请重试");
+  }
   document.addEventListener("DOMContentLoaded", () => {
     if (!tg.initData) setMsg("请在 Telegram 中打开此页面");
   });

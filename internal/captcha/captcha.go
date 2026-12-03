@@ -19,7 +19,8 @@ type Provider interface {
 	// Name 唯一标识，同时作为 settings 中 captcha_mode 的取值
 	Name() string
 	// Widget 返回嵌入验证页的 HTML（含所需脚本）。
-	// 用户完成验证后，组件需调用页面全局函数 onCaptchaToken(token)。
+	// 用户完成验证后，组件需调用页面全局函数 onCaptchaToken(token)；
+	// 发生客户端错误时，可调用 onCaptchaError(msg) 展示失败详情。
 	Widget() template.HTML
 	// Verify 服务端校验前端拿到的 token
 	Verify(ctx context.Context, token, remoteIP string) (bool, error)

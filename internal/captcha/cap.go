@@ -71,7 +71,7 @@ func (c *Cap) Widget() template.HTML {
 	fmt.Fprintf(&b,
 		`<script src="%s"></script>`+
 			`<cap-widget id="cap" data-cap-api-endpoint="%s"></cap-widget>`+
-			`<script>document.getElementById("cap").addEventListener("solve", (e) => onCaptchaToken(e.detail.token));</script>`,
+			`<script>(()=>{const el=document.getElementById("cap");el.addEventListener("solve",(e)=>onCaptchaToken(e.detail.token));el.addEventListener("error",(e)=>{const d=e.detail||{};onCaptchaError([d.code,d.message].filter(Boolean).join(": "));});})();</script>`,
 		html.EscapeString(widgetURL),
 		html.EscapeString(endpoint),
 	)
