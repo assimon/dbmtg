@@ -80,7 +80,7 @@ go build -o dbmtg ./cmd/dbmtg && ./dbmtg -c config.yaml
 验证页由内置 Web 服务提供，需要 **HTTPS 公网地址**（Telegram Mini App 的要求），填到 `web.public_url`。
 
 - **Turnstile**：在 Cloudflare 控制台创建 Widget，主机名填 `public_url` 的域名，把 site key / secret 填入配置。
-- **Cap**：自建 Cap Standalone，创建站点密钥，填入 `captcha.cap.url / site_key / secret`。
+- **Cap**：自建 Cap（`capd` / Standalone），创建站点密钥，填入 `captcha.cap.url / site_key / secret`。默认通过 jsDelivr 加载 `cap-widget@0.1.65`；如需完全自托管资源，可在 Cap 开启 Widget files（Asset Server）并设置 `captcha.cap.self_assets: true` 从 `<url>/assets/` 加载 `widget.js` 与 WASM，或通过 `widget_url` / `wasm_url` / `hashwx_url` 自定义地址。
 
 重启后私聊机器人发 `/settings`，点"切换验证方式"即可启用。
 

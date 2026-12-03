@@ -40,9 +40,13 @@ type Turnstile struct {
 }
 
 type Cap struct {
-	URL     string `mapstructure:"url"`
-	SiteKey string `mapstructure:"site_key"`
-	Secret  string `mapstructure:"secret"`
+	URL        string `mapstructure:"url"`
+	SiteKey    string `mapstructure:"site_key"`
+	Secret     string `mapstructure:"secret"`
+	SelfAssets bool   `mapstructure:"self_assets"` // 从自建 Cap 的 /assets/ 加载 widget.js 及 wasm（需在 Cap 开启 Widget files / Asset Server）
+	WidgetURL  string `mapstructure:"widget_url"`  // 可选：自定义 widget 脚本完整地址，覆盖默认 CDN 与 self_assets
+	WasmURL    string `mapstructure:"wasm_url"`    // 可选：自定义 cap_wasm_bg.wasm 地址（window.CAP_CUSTOM_WASM_URL）
+	HashWXURL  string `mapstructure:"hashwx_url"`  // 可选：自定义 hashwx.wasm 地址（window.CAP_CUSTOM_HASHWX_URL）
 }
 
 type DB struct {
@@ -61,6 +65,10 @@ func Load(path string) (*Config, error) {
 	v.SetDefault("bot.mode", ModePolling)
 	v.SetDefault("web.listen", ":8080")
 	v.SetDefault("db.path", "data/dbmtg.db")
+	v.SetDefault("captcha.cap.self_assets", false)
+	v.SetDefault("captcha.cap.widget_url", "")
+	v.SetDefault("captcha.cap.wasm_url", "")
+	v.SetDefault("captcha.cap.hashwx_url", "")
 	v.SetEnvPrefix("DBMTG")
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	v.AutomaticEnv()
@@ -73,6 +81,9 @@ func Load(path string) (*Config, error) {
 	}
 	c.Web.PublicURL = strings.TrimRight(c.Web.PublicURL, "/")
 	c.Captcha.Cap.URL = strings.TrimRight(c.Captcha.Cap.URL, "/")
+	c.Captcha.Cap.WidgetURL = strings.TrimSpace(c.Captcha.Cap.WidgetURL)
+	c.Captcha.Cap.WasmURL = strings.TrimSpace(c.Captcha.Cap.WasmURL)
+	c.Captcha.Cap.HashWXURL = strings.TrimSpace(c.Captcha.Cap.HashWXURL)
 	return &c, c.validate()
 }
 

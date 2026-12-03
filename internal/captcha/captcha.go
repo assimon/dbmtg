@@ -32,7 +32,15 @@ func FromConfig(c config.Captcha) []Provider {
 		ps = append(ps, &Turnstile{SiteKey: c.Turnstile.SiteKey, Secret: c.Turnstile.Secret})
 	}
 	if c.Cap.URL != "" && c.Cap.SiteKey != "" && c.Cap.Secret != "" {
-		ps = append(ps, &Cap{URL: c.Cap.URL, SiteKey: c.Cap.SiteKey, Secret: c.Cap.Secret})
+		ps = append(ps, &Cap{
+			URL:        c.Cap.URL,
+			SiteKey:    c.Cap.SiteKey,
+			Secret:     c.Cap.Secret,
+			SelfAssets: c.Cap.SelfAssets,
+			WidgetURL:  c.Cap.WidgetURL,
+			WasmURL:    c.Cap.WasmURL,
+			HashWXURL:  c.Cap.HashWXURL,
+		})
 	}
 	return ps
 }

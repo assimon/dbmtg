@@ -14,10 +14,14 @@ captcha:
   turnstile:
     site_key: ""
     secret: ""
-  cap:                            # 自建 https://github.com/tiagozip/cap Standalone
+  cap:                            # 自建 https://github.com/tiagozip/cap（capd / Standalone）
     url: ""                       # 如 https://cap.example.com
     site_key: ""
     secret: ""
+    self_assets: false            # 设为 true 从自建 Cap 的 /assets/ 加载 widget.js 与 wasm（需在 Cap 开启 Widget files）
+    widget_url: ""                # 可选：自定义 widget 脚本地址（留空默认用 jsDelivr cap-widget@0.1.65）
+    wasm_url: ""                  # 可选：自定义 cap_wasm_bg.wasm 地址
+    hashwx_url: ""                # 可选：自定义 hashwx.wasm 地址
 
 db:
   path: "data/dbmtg.db"
